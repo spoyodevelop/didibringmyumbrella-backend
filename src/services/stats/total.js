@@ -1,5 +1,5 @@
-const fs = require("fs");
 const path = require("path");
+const { readDataFile, writeDataFile } = require("../../utils/dataFile");
 
 // data 폴더 경로 (프로젝트 루트 기준)
 const DATA_DIR = path.join(__dirname, "../../../data");
@@ -27,9 +27,7 @@ function getAllPOPs(capitals) {
     const dest = capital.administrativeArea;
     const filePath = path.join(DATA_DIR, dest, "POPstats.js");
     
-    // Clear require cache
-    delete require.cache[require.resolve(filePath)];
-    const weatherData = require(filePath);
+    const weatherData = readDataFile(filePath);
 
     const POPstats = weatherData.POPstats[weatherData.POPstats.length - 1];
 
@@ -73,17 +71,12 @@ const writeTotalPOPDataToFile = async (destination, fileName, capital) => {
 
   const filePath = path.join(DATA_DIR, destination, `${fileName}.js`);
   
-  // Clear require cache
-  delete require.cache[require.resolve(filePath)];
-  const existingData = require(filePath);
+  const existingData = readDataFile(filePath);
   
   existingData.POPstats.shift();
   existingData.POPstats.push(newData);
 
-  fs.writeFileSync(
-    filePath,
-    `module.exports = ${JSON.stringify(existingData)};`
-  );
+  writeDataFile(filePath, existingData);
   console.log(`Data successfully saved to ${filePath}`);
 };
 

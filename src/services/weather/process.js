@@ -1,5 +1,5 @@
-const fs = require("fs");
 const path = require("path");
+const { readDataFile, writeDataFile } = require("../../utils/dataFile");
 const { JSDateToConvertedDate } = require("../../utils/time");
 const { fetchWeatherDataWithRetry } = require("./fetch");
 const { pickEarliestItem } = require("../../utils/items");
@@ -108,15 +108,10 @@ async function writeDataToFile(data, destination, fileName) {
   try {
     const filePath = path.join(DATA_DIR, destination, `${fileName}.js`);
 
-    // Clear require cache to get fresh data
-    delete require.cache[require.resolve(filePath)];
-    const existingData = require(filePath);
+    const existingData = readDataFile(filePath);
     existingData.weatherData.push(data);
 
-    fs.writeFileSync(
-      filePath,
-      `module.exports = ${JSON.stringify(existingData)};`
-    );
+    writeDataFile(filePath, existingData);
 
     console.log("Data written to file successfully");
   } catch (error) {
