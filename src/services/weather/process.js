@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { JSDateToConvertedDate } = require("../../utils/time");
 const { fetchWeatherDataWithRetry } = require("./fetch");
+const { pickEarliestItem } = require("../../utils/items");
 
 const DATA_DIR = path.join(__dirname, "../../../data");
 const CONCURRENT_CAPITALS = 3;
@@ -40,18 +41,9 @@ async function processWeatherData(CAPITALS, fetchingMinute) {
         const convertedDate = JSDateToConvertedDate(newDate);
         const baseDate = createBaseDate(fetchingMinute);
 
-        const filterAndMapItems = (data, category) => {
-          return data.item
-            .filter((item) => item.category === category)
-            .reduce((acc, item) => {
-              acc[item.category] = { ...item };
-              return acc;
-            }, {});
-        };
-
-        const RN1 = filterAndMapItems(currentData, "RN1");
-        const PTY = filterAndMapItems(currentData, "PTY");
-        const POP = filterAndMapItems(pastData, "POP");
+        const RN1 = pickEarliestItem(currentData.item, "RN1");
+        const PTY = pickEarliestItem(currentData.item, "PTY");
+        const POP = pickEarliestItem(pastData.item, "POP");
 
         const message = `${koreanName}의 데이터를 ${convertedDate}에 가져왔습니다.`;
 
