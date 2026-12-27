@@ -1,10 +1,14 @@
 const { XMLParser } = require("fast-xml-parser");
 const { getTimeObj, getUrl } = require("../../utils/url");
 const axios = require("axios");
-const axiosRetry = require("axios-retry").default;
+
+// 재시도는 여기서만 한다. 10초부터 두 배씩 쉬어 1~3분짜리 장애는 넘기고,
+// 더 길면 이번 회차를 포기한다. (지역 17개 × 2종 × 5번 = 회차당 최대 170번)
+const MAX_TRIES = 5;
+const REQUEST_TIMEOUT_MS = 10_000;
 
 async function fetchWeatherDataWithRetry(usage, dataType, location, delay) {
-  const maxTries = 10;
+  const maxTries = MAX_TRIES;
 
   for (let tries = 1; tries <= maxTries; tries++) {
     try {
@@ -38,24 +42,13 @@ async function fetchWeatherDataWithRetry(usage, dataType, location, delay) {
 async function fetchWeatherData(usage, dataType, location) {
   const timeObj = getTimeObj(usage, dataType);
   const url = getUrl(location, timeObj);
-  console.log(url);
 
   try {
-    axiosRetry(axios, {
-      retries: 10,
-      retryDelay: (...args) => axiosRetry.exponentialDelay(...args, 2000),
-      onRetry: (retryCount, error, requestConfig) => {
-        console.log(
-          `Axios retry count: ${retryCount} for ${location.administrativeArea}`
-        );
-      },
-    });
-
-    const response = await axios.get(url);
+    const response = await axios.get(url, { timeout: REQUEST_TIMEOUT_MS });
 
     if (response.status !== 200) {
       throw new Error(
-        `Failed to fetch data from ${url}. Status: ${response.status}`
+        `Failed to fetch data for ${location.administrativeArea}. Status: ${response.status}`
       );
     }
 
@@ -89,7 +82,6 @@ async function fetchWeatherData(usage, dataType, location) {
       newDate,
       dataType,
       usage,
-      url,
       location,
       timeObj,
       ...items,
