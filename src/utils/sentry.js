@@ -20,6 +20,8 @@ function initSentry({
     environment: process.env.NODE_ENV || "production",
     tracesSampleRate,
     maxBreadcrumbs,
+    // 공공데이터포털은 Sentry가 붙이는 baggage 헤더가 있으면 400으로 거절한다.
+    tracePropagationTargets: [],
   });
 
   return Sentry;
