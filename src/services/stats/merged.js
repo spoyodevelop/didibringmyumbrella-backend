@@ -1,5 +1,8 @@
-const fs = require("fs");
 const path = require("path");
+const {
+  readDataFile,
+  writeDataFile: saveDataFile,
+} = require("../../utils/dataFile");
 
 // data 폴더 경로 (프로젝트 루트 기준)
 const DATA_DIR = path.join(__dirname, "../../../data");
@@ -33,17 +36,12 @@ const writeDataFile = (data, destination, fileName) => {
 
   const filePath = path.join(DATA_DIR, destination, `${fileName}.js`);
   
-  // Clear require cache
-  delete require.cache[require.resolve(filePath)];
-  const existingData = require(filePath);
+  const existingData = readDataFile(filePath);
   
   existingData.POPstats.shift();
   existingData.POPstats.push(newData);
 
-  fs.writeFileSync(
-    filePath,
-    `module.exports = ${JSON.stringify(existingData)};`
-  );
+  saveDataFile(filePath, existingData);
   console.log(`Data successfully saved to ${filePath}`);
 };
 
@@ -53,9 +51,7 @@ async function getAllMergedObjAndSaveFile(capitals) {
     const fileName = "weatherData";
     const filePath = path.join(DATA_DIR, dest, `${fileName}.js`);
     
-    // Clear require cache
-    delete require.cache[require.resolve(filePath)];
-    const weatherData = require(filePath);
+    const weatherData = readDataFile(filePath);
 
     const saveByPOP = (data, popValue) => {
       function rounding(number) {
@@ -100,9 +96,7 @@ const getFilteredWeatherData = (destination, popValue) => {
   const fileName = "weatherData";
   const filePath = path.join(DATA_DIR, destination, `${fileName}.js`);
   
-  // Clear require cache
-  delete require.cache[require.resolve(filePath)];
-  const weatherData = require(filePath);
+  const weatherData = readDataFile(filePath);
 
   function rounding(number) {
     if (number % 10 < 5) {
@@ -121,9 +115,7 @@ const getRainOutOfBlueData = (destination) => {
   const fileName = "POPstats";
   const filePath = path.join(DATA_DIR, destination, `${fileName}.js`);
   
-  // Clear require cache
-  delete require.cache[require.resolve(filePath)];
-  const popstatsData = require(filePath);
+  const popstatsData = readDataFile(filePath);
   
   const latestStats = popstatsData.POPstats[popstatsData.POPstats.length - 1];
   return latestStats.rainOutOfBlue || [];

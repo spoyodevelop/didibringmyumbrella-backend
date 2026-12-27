@@ -1,4 +1,5 @@
 const path = require("path");
+const { readDataFile } = require("../../utils/dataFile");
 require("dotenv").config();
 const mongoose = require("mongoose");
 
@@ -85,9 +86,7 @@ async function getWeatherDataInsertToDB(capitals) {
 
       const filePath = path.join(DATA_DIR, dest, "POPstats.js");
 
-      // Clear require cache
-      delete require.cache[require.resolve(filePath)];
-      const weatherData = require(filePath);
+      const weatherData = readDataFile(filePath);
 
       const uploadingData =
         weatherData.POPstats[weatherData.POPstats.length - 1];
@@ -97,9 +96,7 @@ async function getWeatherDataInsertToDB(capitals) {
 
     const totalFilePath = path.join(DATA_DIR, "totalOfAllArea", "POPstats.js");
 
-    // Clear require cache
-    delete require.cache[require.resolve(totalFilePath)];
-    const totalData = require(totalFilePath);
+    const totalData = readDataFile(totalFilePath);
 
     const uploadingTotalData =
       totalData.POPstats[totalData.POPstats.length - 1];
