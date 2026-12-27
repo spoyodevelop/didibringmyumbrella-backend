@@ -4,10 +4,12 @@ const { JSDateToConvertedDate } = require("../../utils/time");
 const { fetchWeatherDataWithRetry } = require("./fetch");
 
 const DATA_DIR = path.join(__dirname, "../../../data");
+const CONCURRENT_CAPITALS = 3;
+const RETRY_DELAY_MS = 10_000;
 
 async function processWeatherData(CAPITALS, fetchingMinute) {
   try {
-    const dataPromises = CAPITALS.map(async (capital) => {
+    const fetchCapital = async (capital) => {
       try {
         const { administrativeArea, koreanName } = capital;
         console.log(`${koreanName}의 데이터를 가져옵니다....`);
@@ -16,13 +18,13 @@ async function processWeatherData(CAPITALS, fetchingMinute) {
           "DB",
           "currentData",
           capital,
-          2000
+          RETRY_DELAY_MS
         );
         const pastData = await fetchWeatherDataWithRetry(
           "DB",
           "pastData",
           capital,
-          2000
+          RETRY_DELAY_MS
         );
 
         const newDate = new Date();
@@ -53,6 +55,22 @@ async function processWeatherData(CAPITALS, fetchingMinute) {
 
         const message = `${koreanName}의 데이터를 ${convertedDate}에 가져왔습니다.`;
 
+        if (!POP.POP) {
+          throw new Error(
+            `POP 카테고리를 찾을 수 없습니다. (지역: ${koreanName}, 항목 수: ${pastData.item?.length ?? 0})`
+          );
+        }
+        if (!PTY.PTY) {
+          throw new Error(
+            `PTY 카테고리를 찾을 수 없습니다. (지역: ${koreanName}, 항목 수: ${currentData.item?.length ?? 0})`
+          );
+        }
+        if (!RN1.RN1) {
+          throw new Error(
+            `RN1 카테고리를 찾을 수 없습니다. (지역: ${koreanName}, 항목 수: ${currentData.item?.length ?? 0})`
+          );
+        }
+
         const mergedObj = {
           baseDate,
           POP: POP.POP.fcstValue,
@@ -79,9 +97,14 @@ async function processWeatherData(CAPITALS, fetchingMinute) {
         );
         throw error;
       }
-    });
+    };
 
-    const processedData = await Promise.all(dataPromises);
+    // 요청이 한꺼번에 몰리지 않게 몇 지역씩 나눠 받는다.
+    const processedData = [];
+    for (let i = 0; i < CAPITALS.length; i += CONCURRENT_CAPITALS) {
+      const chunk = CAPITALS.slice(i, i + CONCURRENT_CAPITALS);
+      processedData.push(...(await Promise.all(chunk.map(fetchCapital))));
+    }
     return processedData;
   } catch (error) {
     console.error("Error processing location data", error);
